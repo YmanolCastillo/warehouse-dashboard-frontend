@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Warehouse Dashboard — Real-Time Operations
 
-## Getting Started
+A real-time warehouse operations dashboard for floor staff. Displays current activity, at-risk items, and operational Kanban columns. Auto-updates via WebSockets without manual refresh.
 
-First, run the development server:
+---
+
+## How to Run
 
 ```bash
-npm run dev
-# or
+# Install dependencies
+yarn install
+
+# Create .env.local with:
+# NEXT_PUBLIC_API_URL=http://localhost:3000
+# NEXT_PUBLIC_WS_URL=http://localhost:3000
+
+# Start development server
 yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+App runs at [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Different port** (if backend uses 3000):
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+yarn dev -p 3001
+```
 
-## Learn More
+**Requirement:** Nest.js backend must be running at the configured URL.
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project Scope Coverage
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Requirement                   | Status                                                                             |
+| ----------------------------- | ---------------------------------------------------------------------------------- |
+| **1.A High-Level KPIs**       | ✅ Total orders (today), total units, total pallets, % on-time                     |
+| **1.B Receiving**             | ✅ Shipments at dock, carrier, pallets, dock, status (Scheduled/Arrived/Unloading) |
+| **1.B Put Away**              | ✅ Pallets pending; capacity % (mock if backend has no field)                      |
+| **1.B Picking**               | ✅ Active orders, assigned picker, units, priority score                           |
+| **1.B Pre-Ship Audit**        | ✅ Orders waiting/audited; pass rate (mock if backend has no field)                |
+| **1.B Outbound**              | ✅ Orders/shipments, carrier, dock, status, at-risk highlighting                   |
+| **2 Order & Shipment models** | ✅ Backend models (this frontend consumes them)                                    |
+| **3 Real-time updates**       | ✅ Socket.io; fallback polling when disconnected                                   |
+| **4 Admin / Control**         | ✅ Admin page, CRUD forms, responsive layout                                       |
+| **5 Prioritization**          | ✅ At-risk highlighting, aging orders, priority score                              |
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Architecture Decisions
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**Tech stack:** Next.js 16 (App Router), React 19, Tailwind CSS 4, shadcn/ui, Axios, Socket.io-client, Recharts.
+
+**Feature-based structure:** Code split by feature (`dashboard`, `admin`) instead of by type. Shared concerns (API, auth, real-time) live in `shared/`.
+
+**Real-time flow:** `RealtimeProvider` fetches orders and shipments on mount, subscribes to Socket.io events (`orderCreated`, `orderUpdated`, etc.), and exposes a single source of truth. If WebSocket stays disconnected >30s, polling every 30s is used.
+
+**Auth:** JWT via `sessionStorage`. `AuthGuard` for protected routes; role-based UI (viewer vs admin). Admin can CRUD; viewers read-only.
+
+**Kanban:** Orders and shipments grouped by status. Drag-and-drop between columns updates status via API. Shipment status mapped to columns (Scheduled→Receiving, Arrived→Put Away, Unloading→Outbound).
+
+---
+
+## Improvements With More Time
+
+- **Tests:** Unit tests (utils, components) and E2E for critical flows
+- **CI/CD:** Automated build and deploy
+- **Accessibility:** WCAG audit, keyboard shortcuts, screen reader tweaks
+- **Performance:** Virtualized lists for large datasets, lazy-loaded admin route
+- **Offline:** Advanced offline support or clearer offline UX
